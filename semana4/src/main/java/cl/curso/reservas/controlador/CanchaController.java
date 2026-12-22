@@ -3,6 +3,7 @@ package cl.curso.reservas.controlador;
 import cl.curso.reservas.dto.CanchaRequest;
 import cl.curso.reservas.modelo.Cancha;
 import cl.curso.reservas.servicio.CanchaService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,16 +42,15 @@ public class CanchaController {
         return servicio.buscar(id);
     }
 
-    // TODO 1c: agrega @Valid antes de @RequestBody en crear y en actualizar.
-    // Sin @Valid, Spring ignora las anotaciones de CanchaRequest. Modelo: AuthController.
+    // @Valid: sin él, Spring ignora las anotaciones de CanchaRequest.
     @PostMapping
-    public ResponseEntity<Cancha> crear(@RequestBody CanchaRequest req) {
+    public ResponseEntity<Cancha> crear(@Valid @RequestBody CanchaRequest req) {
         Cancha creada = servicio.crear(req);
         return ResponseEntity.created(URI.create("/canchas/" + creada.getId())).body(creada);
     }
 
     @PutMapping("/{id}")
-    public Cancha actualizar(@PathVariable Integer id, @RequestBody CanchaRequest req) {
+    public Cancha actualizar(@PathVariable Integer id, @Valid @RequestBody CanchaRequest req) {
         return servicio.actualizar(id, req);
     }
 }
