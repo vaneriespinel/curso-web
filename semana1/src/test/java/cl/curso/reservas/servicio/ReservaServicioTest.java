@@ -66,4 +66,19 @@ class ReservaServicioTest {
     void cancelarIdInexistenteRetornaFalse() {
         assertFalse(servicio.cancelar(99));
     }
+
+    // Test propio 1: una reserva que empieza y termina a la misma hora no es válida
+    @Test
+    void rechazaReservaQueEmpiezaYTerminaALaMismaHora() {
+        assertThrows(IllegalArgumentException.class, () -> crear("Fútbol 1", "10:00", "10:00"));
+        assertEquals(0, servicio.listarTodas().size());
+    }
+
+    // Test propio 2: la misma hora en canchas distintas NO es un solape
+    @Test
+    void permiteMismaHoraEnCanchasDistintas() {
+        crear("Fútbol 1", "10:00", "11:00");
+        crear("Tenis 1", "10:00", "11:00");
+        assertEquals(2, servicio.listarTodas().size());
+    }
 }
