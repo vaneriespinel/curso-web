@@ -35,10 +35,113 @@ Content-Type: application/json
 }
 
 # ---------------- Canchas ----------------
-# TODO: agrega aquí una petición por cada endpoint de canchas de ENDPOINTS.md,
-# incluidos los casos de error (404).
 
+### Lista de canchas, ordenadas por id (200)
+GET http://localhost:8080/canchas
+
+### Una cancha (200)
+GET http://localhost:8080/canchas/1
+
+### Cancha que no existe (404)
+GET http://localhost:8080/canchas/999
+
+### Crear cancha; "activa" no viene, así que queda en true (201 + Location)
+POST http://localhost:8080/canchas
+Content-Type: application/json
+
+{
+  "nombre": "Tenis 3",
+  "deporte": "TENIS",
+  "precioHora": 16000
+}
+
+### Crear cancha sin datos obligatorios (400)
+POST http://localhost:8080/canchas
+Content-Type: application/json
+
+{
+  "nombre": "Sin deporte"
+}
+
+### Modificar cancha: nuevo precio y desactivarla (200)
+PUT http://localhost:8080/canchas/2
+Content-Type: application/json
+
+{
+  "nombre": "Fútbol 2",
+  "deporte": "FUTBOL",
+  "precioHora": 27000,
+  "activa": false
+}
+
+### Modificar cancha que no existe (404)
+PUT http://localhost:8080/canchas/999
+Content-Type: application/json
+
+{
+  "nombre": "No existe",
+  "deporte": "TENIS",
+  "precioHora": 10000
+}
 
 # ---------------- Reservas ----------------
-# TODO: agrega aquí una petición por cada endpoint de reservas,
-# incluidos los casos de error (404 y 400).
+
+### Lista de todas las reservas, por fecha y hora (200)
+GET http://localhost:8080/reservas
+
+### Filtrar por cancha (200)
+GET http://localhost:8080/reservas?canchaId=1
+
+### Filtrar por fecha (200)
+GET http://localhost:8080/reservas?fecha=2026-11-06
+
+### Filtrar por cancha y fecha (200)
+GET http://localhost:8080/reservas?canchaId=2&fecha=2026-11-06
+
+### Una reserva (200)
+GET http://localhost:8080/reservas/1
+
+### Reserva que no existe (404)
+GET http://localhost:8080/reservas/999
+
+### Crear reserva (201 + Location)
+POST http://localhost:8080/reservas
+Content-Type: application/json
+
+{
+  "canchaId": 6,
+  "usuarioId": 7,
+  "fecha": "2026-11-25",
+  "horaInicio": "18:00",
+  "horaFin": "19:00"
+}
+
+### Crear reserva con una cancha que no existe (400)
+POST http://localhost:8080/reservas
+Content-Type: application/json
+
+{
+  "canchaId": 999,
+  "usuarioId": 1,
+  "fecha": "2026-11-25",
+  "horaInicio": "18:00",
+  "horaFin": "19:00"
+}
+
+### Crear reserva con un usuario que no existe (400)
+POST http://localhost:8080/reservas
+Content-Type: application/json
+
+{
+  "canchaId": 1,
+  "usuarioId": 999,
+  "fecha": "2026-11-25",
+  "horaInicio": "18:00",
+  "horaFin": "19:00"
+}
+
+### Cancelar una reserva: queda con estado CANCELADA (200)
+POST http://localhost:8080/reservas/1/cancelar
+
+### Cancelar una reserva que no existe (404)
+POST http://localhost:8080/reservas/999/cancelar
