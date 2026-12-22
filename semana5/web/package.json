@@ -1,0 +1,11 @@
+{
+  "name": "tarea5-web",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite --port 5500 --strictPort --open"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}

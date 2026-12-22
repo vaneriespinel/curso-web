@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reservas de canchas</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header>
+    <h1>Reservas de canchas</h1>
+
+    <form id="form-login" class="fila">
+      <input id="email" type="email" placeholder="email" value="luis@mail.cl" required>
+      <input id="password" type="password" placeholder="contraseña" value="clave123" required>
+      <button type="submit">Entrar</button>
+    </form>
+
+    <div id="sesion" class="fila oculto">
+      <span id="usuario-actual"></span>
+      <button id="salir" type="button" class="secundario">Salir</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="mensaje" class="mensaje oculto" role="status"></p>
+
+    <!-- Público: cualquiera ve las canchas -->
+    <section>
+      <h2>Canchas</h2>
+      <table>
+        <thead>
+          <tr><th>Cancha</th><th>Deporte</th><th>Precio por hora</th><th>Estado</th></tr>
+        </thead>
+        <tbody id="tabla-canchas">
+          <tr><td colspan="4">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Con sesión: reservar y ver mis reservas -->
+    <section id="zona-privada" class="oculto">
+      <h2>Nueva reserva</h2>
+      <form id="form-reserva" class="formulario">
+        <label>Cancha
+          <select id="cancha" required></select>
+        </label>
+        <label>Fecha
+          <input id="fecha" type="date" required>
+        </label>
+        <label>Desde
+          <input id="hora-inicio" type="time" required>
+        </label>
+        <label>Hasta
+          <input id="hora-fin" type="time" required>
+        </label>
+        <button type="submit">Reservar</button>
+      </form>
+
+      <h2>Mis reservas</h2>
+      <ul id="mis-reservas" class="lista"></ul>
+    </section>
+
+    <!-- Desafío opcional: solo ADMIN -->
+    <section id="zona-admin" class="oculto">
+      <h2>Nueva cancha (ADMIN)</h2>
+      <form id="form-cancha" class="formulario">
+        <label>Nombre <input id="nueva-nombre"></label>
+        <label>Deporte
+          <select id="nueva-deporte">
+            <option>FUTBOL</option><option>TENIS</option><option>PADEL</option><option>BASQUETBOL</option>
+          </select>
+        </label>
+        <label>Precio por hora <input id="nueva-precio" type="number"></label>
+        <button type="submit">Crear</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

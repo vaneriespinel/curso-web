@@ -1,0 +1,56 @@
+:root {
+  --tinta: #1c1917;
+  --suave: #57534e;
+  --fondo: #fafaf9;
+  --blanco: #ffffff;
+  --borde: #e7e5e4;
+  --acento: #1f6f8b;
+  --ok: #2e7d5b;
+  --error: #b23a3a;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--tinta); background: var(--fondo); }
+
+header {
+  display: flex; flex-wrap: wrap; gap: 1rem;
+  align-items: center; justify-content: space-between;
+  padding: 1rem 1.5rem; background: var(--blanco); border-bottom: 1px solid var(--borde);
+}
+h1 { margin: 0; font-size: 1.4rem; }
+h2 { font-size: 1.15rem; margin-top: 2rem; }
+
+main { max-width: 960px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+
+.fila { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+
+input, select, button {
+  font: inherit; padding: .45rem .7rem;
+  border: 1px solid var(--borde); border-radius: 6px; background: var(--blanco);
+}
+button { background: var(--acento); border-color: var(--acento); color: #fff; cursor: pointer; }
+button.secundario { background: transparent; color: var(--acento); }
+button.peligro { background: transparent; border-color: var(--error); color: var(--error); }
+
+table { width: 100%; border-collapse: collapse; background: var(--blanco); }
+th, td { text-align: left; padding: .55rem .75rem; border-bottom: 1px solid var(--borde); }
+th { font-size: .85rem; color: var(--suave); }
+tr.inactiva td { color: var(--suave); }
+
+.formulario { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.formulario label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; color: var(--suave); }
+
+.lista { list-style: none; padding: 0; margin: 0; }
+.lista li {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .6rem .75rem; background: var(--blanco); border: 1px solid var(--borde);
+  border-radius: 8px; margin-bottom: .5rem;
+}
+.lista li.cancelada { color: var(--suave); text-decoration: line-through; }
+
+.mensaje { padding: .75rem 1rem; border-radius: 8px; white-space: pre-line; }
+.mensaje.ok { background: #e5f4e4; color: var(--ok); }
+.mensaje.error { background: #fbebeb; color: var(--error); }
+
+.oculto { display: none; }

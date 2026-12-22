@@ -1,0 +1,170 @@
+### Peticiones de prueba para reservas-api (semana 4)
+### VS Code con la extensión "REST Client": clic en "Send Request".
+###
+### Primero ejecuta los dos LOGIN: las demás peticiones reutilizan sus tokens
+### con {{loginAdmin.response.body.$.token}} y {{loginUsuario.response.body.$.token}}.
+### En Postman: copia el token del login y pégalo en Authorization > Bearer Token.
+###
+### Estas peticiones SÍ cambian la base. Para volver a los datos originales, en pgAdmin:
+### esquema.sql, datos_prueba.sql y semana4_seguridad.sql.
+
+# ---------------- Autenticación ----------------
+
+### Login como ADMIN (Ana)
+# @name loginAdmin
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "ana@mail.cl",
+  "password": "clave123"
+}
+
+### Login como USER (Luis)
+# @name loginUsuario
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "luis@mail.cl",
+  "password": "clave123"
+}
+
+### Login con clave incorrecta (401)
+POST http://localhost:8080/auth/login
+Content-Type: application/json
+
+{
+  "email": "luis@mail.cl",
+  "password": "otra"
+}
+
+### Registro (201)
+POST http://localhost:8080/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "Ivan Mora",
+  "email": "ivan@mail.cl",
+  "password": "secreta123"
+}
+
+### Registro con datos inválidos (400, mira "errores")
+POST http://localhost:8080/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "",
+  "email": "no-es-un-email",
+  "password": "123"
+}
+
+# ---------------- Canchas ----------------
+
+### Lista: pública, sin token (200)
+GET http://localhost:8080/canchas
+
+### Crear sin token (401)
+POST http://localhost:8080/canchas
+Content-Type: application/json
+
+{
+  "nombre": "Tenis 3",
+  "deporte": "TENIS",
+  "precioHora": 16000
+}
+
+### Crear como USER (403)
+POST http://localhost:8080/canchas
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nombre": "Tenis 3",
+  "deporte": "TENIS",
+  "precioHora": 16000
+}
+
+### Crear como ADMIN (201)
+POST http://localhost:8080/canchas
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nombre": "Tenis 3",
+  "deporte": "TENIS",
+  "precioHora": 16000
+}
+
+### Crear con datos inválidos (400)
+POST http://localhost:8080/canchas
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nombre": "",
+  "deporte": "CURLING",
+  "precioHora": -100
+}
+
+### Una cancha que no existe (404 con Problem Details)
+GET http://localhost:8080/canchas/999
+
+# ---------------- Reservas ----------------
+
+### Lista sin token (401)
+GET http://localhost:8080/reservas
+
+### Mis reservas (200)
+GET http://localhost:8080/reservas/mias
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+### Reservar (201, queda a nombre de Luis)
+POST http://localhost:8080/reservas
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "canchaId": 6,
+  "fecha": "2026-12-10",
+  "horaInicio": "18:00",
+  "horaFin": "19:00"
+}
+
+### Reservar un horario ocupado (409)
+POST http://localhost:8080/reservas
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "canchaId": 3,
+  "fecha": "2026-11-06",
+  "horaInicio": "10:30",
+  "horaFin": "11:30"
+}
+
+### Horario al revés (400)
+POST http://localhost:8080/reservas
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "canchaId": 6,
+  "fecha": "2026-12-10",
+  "horaInicio": "19:00",
+  "horaFin": "18:00"
+}
+
+### Cancelar (200)
+POST http://localhost:8080/reservas/9/cancelar
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+# ---------------- Usuarios ----------------
+
+### Lista como USER (403)
+GET http://localhost:8080/usuarios
+Authorization: Bearer {{loginUsuario.response.body.$.token}}
+
+### Lista como ADMIN (200, sin claves)
+GET http://localhost:8080/usuarios
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
