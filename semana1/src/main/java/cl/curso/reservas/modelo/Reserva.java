@@ -18,6 +18,15 @@ public record Reserva(int id, String cancha, String cliente,
         if (cliente == null || cliente.isBlank()) {
             throw new IllegalArgumentException("El cliente es obligatorio");
         }
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha es obligatoria");
+        }
+        if (inicio == null) {
+            throw new IllegalArgumentException("La hora de inicio es obligatoria");
+        }
+        if (fin == null) {
+            throw new IllegalArgumentException("La hora de fin es obligatoria");
+        }
         if (!fin.isAfter(inicio)) {
             throw new IllegalArgumentException("La hora de fin debe ser posterior a la de inicio");
         }
@@ -34,10 +43,14 @@ public record Reserva(int id, String cancha, String cliente,
      * @return true si se solapan
      */
     public boolean seSolapaCon(Reserva otra) {
-        // TODO 1: implementar.
-        // Pista: dos rangos [a, b) y [c, d) se solapan si a < d y c < b.
-        // Usa inicio.isBefore(...) y compara cancha con equals y fecha con equals.
-        throw new UnsupportedOperationException("TODO 1: implementar seSolapaCon");
+        if (otra == null) {
+            throw new IllegalArgumentException("La reserva con la que se compara es obligatoria");
+        }
+
+        boolean mismaCancha = cancha.equals(otra.cancha());
+        boolean mismoDia = fecha.equals(otra.fecha());
+        boolean rangosSeCruzan = inicio.isBefore(otra.fin()) && otra.inicio.isBefore(fin);
+        return mismaCancha && mismoDia && rangosSeCruzan;
     }
 
     @Override
