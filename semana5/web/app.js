@@ -143,7 +143,44 @@ botonSalir.addEventListener("click", () => {
 // Pista: usa textContent, nunca innerHTML con datos que vienen de la API.
 // =====================================================================
 async function cargarCanchas() {
-  // tu código aquí
+  try {
+    const canchas = await api("/canchas");
+
+    // a) vaciar antes de dibujar (si no, se duplica al recargar)
+    tablaCanchas.innerHTML = "";
+    selectCancha.innerHTML = "";
+
+    for (const cancha of canchas) {
+      // b) una fila con 4 celdas
+      const fila = document.createElement("tr");
+      if (!cancha.activa) fila.classList.add("inactiva");
+
+      const textos = [
+        cancha.nombre,
+        cancha.deporte,
+        "$" + cancha.precioHora.toLocaleString("es-CL"),
+        cancha.activa ? "Disponible" : "Fuera de servicio",
+      ];
+      for (const texto of textos) {
+        const celda = document.createElement("td");
+        celda.textContent = texto;          // textContent: nunca innerHTML con datos de la API
+        fila.append(celda);
+      }
+      tablaCanchas.append(fila);
+
+      // c) solo las canchas activas se pueden reservar
+      if (cancha.activa) {
+        const opcion = document.createElement("option");
+        opcion.value = cancha.id;
+        opcion.textContent = cancha.nombre;
+        selectCancha.append(opcion);
+      }
+    }
+  } catch (error) {
+    // d)
+    tablaCanchas.innerHTML = "";
+    mostrarMensaje(`No se pudieron cargar las canchas: ${error.message}`, "error");
+  }
 }
 
 // =====================================================================
@@ -157,7 +194,20 @@ async function cargarCanchas() {
 //   e) Si falla (401), mostrarError(error).
 // =====================================================================
 formLogin.addEventListener("submit", async (evento) => {
-  // tu código aquí
+  evento.preventDefault();                                   // a) no recargar la página
+  const email = document.querySelector("#email").value;      // b)
+  const password = document.querySelector("#password").value;
+  try {
+    // c) la respuesta trae {token, tipo, expiraEnSegundos}
+    const respuesta = await api("/auth/login", { metodo: "POST", cuerpo: { email, password } });
+    // d)
+    guardarSesion(respuesta.token, email);
+    actualizarSesion();
+    mostrarMensaje(`Hola, ${email}`);
+    cargarMisReservas();
+  } catch (error) {
+    mostrarError(error);                                     // e) 401: "Email o contraseña incorrectos"
+  }
 });
 
 // =====================================================================
@@ -174,7 +224,41 @@ formLogin.addEventListener("submit", async (evento) => {
 //   d) Si falla, mostrarError(error).
 // =====================================================================
 async function cargarMisReservas() {
-  // tu código aquí
+  try {
+    const reservas = await api("/reservas/mias");
+
+    listaReservas.innerHTML = "";                            // a)
+
+    if (reservas.length === 0) {                             // b)
+      const vacio = document.createElement("li");
+      vacio.textContent = "Todavía no tienes reservas";
+      listaReservas.append(vacio);
+      return;
+    }
+
+    for (const r of reservas) {                              // c)
+      const item = document.createElement("li");
+      if (r.estado === "CANCELADA") item.classList.add("cancelada");
+
+      const texto = document.createElement("span");
+      texto.textContent =
+        `${r.cancha} · ${r.fecha} · ${r.horaInicio.slice(0, 5)}–${r.horaFin.slice(0, 5)} · ${r.estado}`;
+      item.append(texto);
+
+      // TODO 5 a) y b): botón "Cancelar" solo en las confirmadas.
+      // Se crea dentro del for, así cada botón "recuerda" su propio r.id.
+      if (r.estado === "CONFIRMADA") {
+        const boton = document.createElement("button");
+        boton.textContent = "Cancelar";
+        boton.className = "peligro";
+        boton.addEventListener("click", () => cancelar(r.id));
+        item.append(boton);
+      }
+      listaReservas.append(item);
+    }
+  } catch (error) {
+    mostrarError(error);                                     // d)
+  }
 }
 
 // =====================================================================
@@ -191,7 +275,23 @@ async function cargarMisReservas() {
 //      y el 400 (por ejemplo, hora de fin antes que la de inicio).
 // =====================================================================
 formReserva.addEventListener("submit", async (evento) => {
-  // tu código aquí
+  evento.preventDefault();                                   // a)
+  const cuerpo = {
+    canchaId: Number(selectCancha.value),
+    fecha: document.querySelector("#fecha").value,           // "2026-12-10"
+    horaInicio: document.querySelector("#hora-inicio").value, // "18:00"
+    horaFin: document.querySelector("#hora-fin").value,
+  };
+  try {
+    const reserva = await api("/reservas", { metodo: "POST", cuerpo });
+    // b) 201
+    mostrarMensaje(`Reserva ${reserva.id} confirmada: ${reserva.cancha}, ${reserva.fecha} ` +
+                   `de ${reserva.horaInicio.slice(0, 5)} a ${reserva.horaFin.slice(0, 5)}`);
+    formReserva.reset();
+    cargarMisReservas();
+  } catch (error) {
+    mostrarError(error);                                     // c) 409 horario ocupado, 400 datos inválidos
+  }
 });
 
 // =====================================================================
@@ -206,7 +306,13 @@ formReserva.addEventListener("submit", async (evento) => {
 // Ojo: el botón se crea DENTRO del for de TODO 3: así cada botón conoce su r.id.
 // =====================================================================
 async function cancelar(id) {
-  // tu código aquí
+  try {
+    await api(`/reservas/${id}/cancelar`, { metodo: "POST" });   // c)
+    mostrarMensaje(`Reserva ${id} cancelada`);
+    cargarMisReservas();
+  } catch (error) {
+    mostrarError(error);                                          // d)
+  }
 }
 
 // =====================================================================
@@ -215,6 +321,24 @@ async function cancelar(id) {
 // {nombre, deporte, precioHora} y luego recargue las canchas.
 // Prueba enviar el precio vacío: ¿qué muestra mostrarError?
 // =====================================================================
+formCancha.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const precio = document.querySelector("#nueva-precio").value;
+  const cuerpo = {
+    nombre: document.querySelector("#nueva-nombre").value,
+    deporte: document.querySelector("#nueva-deporte").value,
+    // vacío -> null: así la API responde 400 con errores.precioHora
+    precioHora: precio === "" ? null : Number(precio),
+  };
+  try {
+    const cancha = await api("/canchas", { metodo: "POST", cuerpo });
+    mostrarMensaje(`Cancha "${cancha.nombre}" creada`);
+    formCancha.reset();
+    cargarCanchas();
+  } catch (error) {
+    mostrarError(error);   // 400 con el detalle por campo, o 403 si no eres ADMIN
+  }
+});
 
 // =====================================================================
 // Al abrir la página (ya hecho)
