@@ -30,8 +30,10 @@ public class ManejadorErrores {
         return problema(HttpStatus.NOT_FOUND, "Recurso no encontrado", e.getMessage());
     }
 
-    // TODO 2a: un método que atrape ConflictoException y responda 409 (HttpStatus.CONFLICT)
-    // con el título "Conflicto". Copia la forma de noEncontrado().
+    @ExceptionHandler(ConflictoException.class)
+    public ProblemDetail conflicto(ConflictoException e) {
+        return problema(HttpStatus.CONFLICT, "Conflicto", e.getMessage());
+    }
 
     @ExceptionHandler(ReglaNegocioException.class)
     public ProblemDetail reglaNegocio(ReglaNegocioException e) {
@@ -43,15 +45,19 @@ public class ManejadorErrores {
         return problema(HttpStatus.UNAUTHORIZED, "Credenciales inválidas", e.getMessage());
     }
 
-    // TODO 2b: un método que atrape MethodArgumentNotValidException (falló un @Valid)
-    // y responda 400 (HttpStatus.BAD_REQUEST) con el título "Datos inválidos" y además
-    // una propiedad "errores": un mapa campo -> mensaje. Pasos:
-    //   1. Map<String, String> errores = new LinkedHashMap<>();
-    //   2. Recorre e.getBindingResult().getFieldErrors(); de cada FieldError usa
-    //      getField() (el nombre del campo) y getDefaultMessage() (el message de la anotación).
-    //   3. ProblemDetail p = problema(...);  p.setProperty("errores", errores);  return p;
-    // El JSON debe quedar así:
-    //   {"title": "Datos inválidos", "status": 400, ..., "errores": {"precioHora": "El precio..."}}
+    /** Falló un @Valid: 400 con el detalle de cada campo en "errores". */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail validacion(MethodArgumentNotValidException e) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        for (FieldError error : e.getBindingResult().getFieldErrors()) {
+            // putIfAbsent: si un campo rompe dos reglas, se muestra el primer mensaje
+            errores.putIfAbsent(error.getField(), error.getDefaultMessage());
+        }
+        ProblemDetail p = problema(HttpStatus.BAD_REQUEST, "Datos inválidos",
+                "Hay " + errores.size() + " campo(s) con datos inválidos");
+        p.setProperty("errores", errores);
+        return p;
+    }
 
     /**
      * Última línea de defensa: la base rechazó algo (UNIQUE, CHECK, clave foránea)
