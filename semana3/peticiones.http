@@ -1,0 +1,44 @@
+### Peticiones de prueba para reservas-api
+### VS Code con la extensión "REST Client" (o IntelliJ Ultimate): clic en "Send Request".
+### También se pueden copiar a Postman.
+### Ojo: estas peticiones SÍ cambian la base. Para volver a los datos originales,
+### ejecuta de nuevo esquema.sql y datos_prueba.sql en pgAdmin.
+
+# ---------------- Usuarios ----------------
+
+### Lista (200)
+GET http://localhost:8080/usuarios
+
+### Uno (200)
+GET http://localhost:8080/usuarios/1
+
+### No existe (404)
+GET http://localhost:8080/usuarios/999
+
+### Crear (201)
+POST http://localhost:8080/usuarios
+Content-Type: application/json
+
+{
+  "nombre": "Ivan Mora",
+  "email": "ivan@mail.cl",
+  "telefono": "+56988888888"
+}
+
+### Email repetido (409)
+POST http://localhost:8080/usuarios
+Content-Type: application/json
+
+{
+  "nombre": "Otra Ana",
+  "email": "ana@mail.cl"
+}
+
+# ---------------- Canchas ----------------
+# TODO: agrega aquí una petición por cada endpoint de canchas de ENDPOINTS.md,
+# incluidos los casos de error (404).
+
+
+# ---------------- Reservas ----------------
+# TODO: agrega aquí una petición por cada endpoint de reservas,
+# incluidos los casos de error (404 y 400).
