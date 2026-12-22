@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -41,7 +42,9 @@ public class SeguridadConfig {
     @Bean
     public SecurityFilterChain filtroSeguridad(HttpSecurity http) throws Exception {
         http
-            // TODO semana 5 (Parte 1 del README): agrega aquí .cors(Customizer.withDefaults())
+            // CORS: deja que la página de http://localhost:5500 llame a la API desde el
+            // navegador. Usa el bean corsConfigurationSource() de CorsConfig.java.
+            .cors(Customizer.withDefaults())
             // CSRF protege formularios con cookies de sesión. Con tokens en la cabecera no aplica.
             .csrf(csrf -> csrf.disable())
             // Sin sesiones en el servidor: cada petición trae su token (STATELESS).
