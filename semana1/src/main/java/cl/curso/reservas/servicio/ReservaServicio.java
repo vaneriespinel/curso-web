@@ -5,6 +5,7 @@ import cl.curso.reservas.repositorio.ReservaRepositorio;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,18 +28,25 @@ public class ReservaServicio {
      */
     public Reserva crear(String cancha, String cliente, LocalDate fecha,
                          LocalTime inicio, LocalTime fin) {
-        // TODO 2: implementar.
-        //  1. Crear la Reserva con repositorio.siguienteId().
-        //  2. Recorrer repositorio.buscarTodas(); si alguna se solapa con la nueva,
-        //     lanzar new ReservaSolapadaException(existente).
-        //  3. Si no hay choque, guardarla y retornarla.
-        throw new UnsupportedOperationException("TODO 2: implementar crear");
+        Reserva nueva = new Reserva(repositorio.siguienteId(), cancha, cliente, fecha, inicio, fin);
+        for (Reserva existente : repositorio.buscarTodas()) {
+            if (nueva.seSolapaCon(existente)) {
+                throw new ReservaSolapadaException(existente);
+            }
+        }
+        repositorio.guardar(nueva);
+        return nueva;
     }
 
     /** Todas las reservas de una cancha, en el orden en que se crearon. */
     public List<Reserva> listarPorCancha(String cancha) {
-        // TODO 3: implementar. Filtra repositorio.buscarTodas() por nombre de cancha.
-        throw new UnsupportedOperationException("TODO 3: implementar listarPorCancha");
+        List<Reserva> resultado = new ArrayList<>();
+        for (Reserva reserva : repositorio.buscarTodas()) {
+            if (reserva.cancha().equals(cancha)) {
+                resultado.add(reserva);
+            }
+        }
+        return resultado;
     }
 
     public List<Reserva> listarTodas() {
