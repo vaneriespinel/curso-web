@@ -9,12 +9,25 @@
 
 -- C1. Canchas activas, ordenadas por deporte y luego por precio por hora (menor a mayor).
 --     Columnas: nombre, deporte, precio_hora
+SELECT nombre, deporte, precio_hora
+FROM cancha
+WHERE activa
+ORDER BY deporte, precio_hora;
+
 
 
 
 -- C2. Reservas CONFIRMADAS de la usuaria con email 'ana@mail.cl', ordenadas por fecha y hora.
 --     Columnas: cancha, fecha, hora_inicio, hora_fin
 --     Pista: necesitas JOIN con usuario y con cancha.
+SELECT c.nombre AS cancha, r.fecha, r.hora_inicio, r.hora_fin
+FROM reserva r
+JOIN usuario u ON u.id = r.usuario_id
+JOIN cancha  c ON c.id = r.cancha_id
+WHERE u.email = 'ana@mail.cl'
+  AND r.estado = 'CONFIRMADA'
+ORDER BY r.fecha, r.hora_inicio;
+
 
 
 
@@ -23,16 +36,41 @@
 --     Orden: más reservas primero; si empatan, por nombre de cancha.
 --     Columnas: cancha, reservas
 --     Pista: LEFT JOIN. Ojo: si filtras la fecha en el WHERE, pierdes las canchas con 0.
+-- Los filtros de la reserva van en el ON del LEFT JOIN: así las canchas sin reservas
+-- siguen apareciendo (con 0). Si fueran al WHERE, esas filas se descartarían.
+SELECT c.nombre AS cancha, count(r.id) AS reservas
+FROM cancha c
+LEFT JOIN reserva r
+       ON r.cancha_id = c.id
+      AND r.estado = 'CONFIRMADA'
+      AND r.fecha >= '2026-11-01' AND r.fecha < '2026-12-01'
+WHERE c.activa
+GROUP BY c.id, c.nombre
+ORDER BY reservas DESC, c.nombre;
+
 
 
 
 -- C4. Ingresos totales (suma de pagos) por deporte, de mayor a menor.
 --     Columnas: deporte, ingresos
+SELECT c.deporte, sum(p.monto) AS ingresos
+FROM pago p
+JOIN reserva r ON r.id = p.reserva_id
+JOIN cancha  c ON c.id = r.cancha_id
+GROUP BY c.deporte
+ORDER BY ingresos DESC;
+
 
 
 
 -- C5. Usuarios que nunca han hecho una reserva (en ningún estado).
 --     Columnas: nombre, email
+SELECT u.nombre, u.email
+FROM usuario u
+LEFT JOIN reserva r ON r.usuario_id = u.id
+WHERE r.id IS NULL
+ORDER BY u.nombre;
+
 
 
 
@@ -42,6 +80,19 @@
 --     Pista: restar dos TIME da un intervalo. Para pasarlo a horas:
 --            extract(epoch FROM (hora_fin - hora_inicio)) / 3600
 --            y para dejar el monto como entero: (...)::int
+SELECT r.id AS reserva_id,
+       u.nombre AS usuario,
+       c.nombre AS cancha,
+       r.fecha,
+       (c.precio_hora * extract(epoch FROM (r.hora_fin - r.hora_inicio)) / 3600)::int AS monto_pendiente
+FROM reserva r
+JOIN usuario u ON u.id = r.usuario_id
+JOIN cancha  c ON c.id = r.cancha_id
+LEFT JOIN pago p ON p.reserva_id = r.id
+WHERE r.estado = 'CONFIRMADA'
+  AND p.id IS NULL
+ORDER BY r.fecha, r.id;
+
 
 
 
@@ -49,6 +100,16 @@
 --     Orden: más horas primero.
 --     Columnas: usuario, reservas, horas
 --     Pista: GROUP BY + HAVING. Para mostrar horas con un decimal: (...)::numeric(5,1)
+SELECT u.nombre AS usuario,
+       count(*) AS reservas,
+       (sum(extract(epoch FROM (r.hora_fin - r.hora_inicio))) / 3600)::numeric(5,1) AS horas
+FROM reserva r
+JOIN usuario u ON u.id = r.usuario_id
+WHERE r.estado = 'CONFIRMADA'
+GROUP BY u.id, u.nombre
+HAVING count(*) >= 3
+ORDER BY horas DESC;
+
 
 
 
@@ -58,6 +119,19 @@
 --     Pista: une la tabla reserva consigo misma (reserva a JOIN reserva b).
 --            Es la misma regla de seSolapaCon de la semana 1.
 --            a.id < b.id evita comparar una reserva consigo misma y repetir el par.
+SELECT a.id AS reserva_a, b.id AS reserva_b, c.nombre AS cancha, a.fecha
+FROM reserva a
+JOIN reserva b
+  ON b.cancha_id = a.cancha_id
+ AND b.fecha = a.fecha
+ AND a.id < b.id
+ AND a.hora_inicio < b.hora_fin      -- misma regla que seSolapaCon (semana 1):
+ AND b.hora_inicio < a.hora_fin      -- los rangos se cruzan si cada uno empieza antes de que termine el otro
+JOIN cancha c ON c.id = a.cancha_id
+WHERE a.estado = 'CONFIRMADA'
+  AND b.estado = 'CONFIRMADA'
+ORDER BY a.id, b.id;
+
 
 
 
