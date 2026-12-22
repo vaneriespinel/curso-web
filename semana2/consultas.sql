@@ -143,6 +143,22 @@ ORDER BY a.id, b.id;
 -- elegiste esas columnas. Luego ejecuta EXPLAIN de la búsqueda.
 -- =====================================================================
 
+-- Columnas (cancha_id, fecha): la búsqueda de solapes SIEMPRE filtra por cancha y por
+-- fecha con igualdad. Juntas son muy selectivas (pocas reservas por cancha por día), así
+-- que PostgreSQL encuentra esas filas sin recorrer toda la tabla.
+-- Va cancha_id primero porque también sirve para buscar solo por cancha (por ejemplo,
+-- GET /reservas?canchaId=3 de la semana 3). El orden de un índice compuesto importa:
+-- sirve para filtrar por la primera columna sola, pero no por la segunda sola.
+CREATE INDEX IF NOT EXISTS idx_reserva_cancha_fecha ON reserva (cancha_id, fecha);
+
+-- Con pocas filas PostgreSQL puede preferir leer la tabla completa (Seq Scan) porque es
+-- más barato; con miles de reservas usará el índice. Para ver el plan con el índice:
+--   SET enable_seqscan = off;  (y luego RESET enable_seqscan;)
+EXPLAIN
+SELECT * FROM reserva
+WHERE cancha_id = 1 AND fecha = '2026-11-02';
+
+
 
 
 -- =====================================================================
@@ -157,4 +173,29 @@ ORDER BY a.id, b.id;
 -- En pgAdmin la ejecución se detiene en el error: luego ejecuta ROLLBACK; por separado.
 -- =====================================================================
 
+-- Transacción exitosa: se guardan la reserva y su pago, o ninguno.
+BEGIN;
+INSERT INTO reserva (cancha_id, usuario_id, fecha, hora_inicio, hora_fin)
+VALUES (6, 7, '2026-11-21', '18:00', '19:00');
+INSERT INTO pago (reserva_id, monto, metodo)
+VALUES (currval('reserva_id_seq'), 18000, 'DEBITO');
+COMMIT;
 
+-- Transacción fallida: 'BITCOIN' no es un método válido (CHECK), el segundo INSERT falla
+-- y la transacción completa queda abortada.
+BEGIN;
+INSERT INTO reserva (cancha_id, usuario_id, fecha, hora_inicio, hora_fin)
+VALUES (6, 7, '2026-11-22', '18:00', '19:00');
+INSERT INTO pago (reserva_id, monto, metodo)
+VALUES (currval('reserva_id_seq'), 18000, 'BITCOIN');
+COMMIT;
+-- En pgAdmin la ejecución se detiene en el error de arriba. Ejecuta por separado:
+ROLLBACK;
+
+-- Comprobación: la reserva del 21 quedó (con su pago) y la del 22 NO.
+SELECT r.id, r.fecha, r.hora_inicio, p.monto, p.metodo
+FROM reserva r
+LEFT JOIN pago p ON p.reserva_id = r.id
+WHERE r.usuario_id = 7 AND r.fecha IN ('2026-11-21', '2026-11-22')
+ORDER BY r.fecha;
+-- Resultado esperado: una sola fila (2026-11-21, 18000, DEBITO).
