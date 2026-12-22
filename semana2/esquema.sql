@@ -14,7 +14,7 @@ CREATE TABLE usuario (
     id          SERIAL PRIMARY KEY,
     nombre      VARCHAR(100) NOT NULL,
     email       VARCHAR(120) NOT NULL UNIQUE,
-    telefono    VARCHAR(20),                       -- opcional
+    telefono    VARCHAR(20),
     creado_en   TIMESTAMP NOT NULL DEFAULT now()
 );
 
@@ -24,7 +24,14 @@ CREATE TABLE usuario (
 --   deporte      texto de hasta 20, obligatorio; solo 'FUTBOL', 'TENIS', 'PADEL' o 'BASQUETBOL'
 --   precio_hora  entero, obligatorio, mayor que 0
 --   activa       booleano, obligatorio, por defecto true
-
+CREATE TABLE cancha (
+    id           SERIAL PRIMARY KEY,
+    nombre       VARCHAR(50) NOT NULL UNIQUE,
+    deporte      VARCHAR(20) NOT NULL
+                 CHECK (deporte IN ('FUTBOL', 'TENIS', 'PADEL', 'BASQUETBOL')),
+    precio_hora  INTEGER NOT NULL CHECK (precio_hora > 0),
+    activa       BOOLEAN NOT NULL DEFAULT true
+);
 
 
 -- TODO 2: tabla reserva
@@ -41,7 +48,19 @@ CREATE TABLE usuario (
 --   - hora_fin debe ser posterior a hora_inicio
 --   - el recinto abre a las 08:00 y cierra a las 23:00
 --     (ninguna reserva empieza antes de las 08:00 ni termina después de las 23:00)
-
+CREATE TABLE reserva (
+    id           SERIAL PRIMARY KEY,
+    cancha_id    INTEGER NOT NULL REFERENCES cancha(id),
+    usuario_id   INTEGER NOT NULL REFERENCES usuario(id),
+    fecha        DATE NOT NULL,
+    hora_inicio  TIME NOT NULL,
+    hora_fin     TIME NOT NULL,
+    estado       VARCHAR(20) NOT NULL DEFAULT 'CONFIRMADA'
+                 CHECK (estado IN ('CONFIRMADA', 'CANCELADA')),
+    creada_en    TIMESTAMP NOT NULL DEFAULT now(),
+    CONSTRAINT reserva_horario_valido CHECK (hora_fin > hora_inicio),
+    CONSTRAINT reserva_dentro_de_horario CHECK (hora_inicio >= '08:00' AND hora_fin <= '23:00')
+);
 
 
 -- TODO 3: tabla pago  (cada reserva tiene como máximo UN pago)
@@ -50,5 +69,11 @@ CREATE TABLE usuario (
 --   monto        entero, obligatorio, mayor que 0
 --   metodo       texto de hasta 20, obligatorio; solo 'DEBITO', 'CREDITO' o 'TRANSFERENCIA'
 --   pagado_en    fecha y hora, obligatoria, por defecto now()
-
-
+CREATE TABLE pago (
+    id          SERIAL PRIMARY KEY,
+    reserva_id  INTEGER NOT NULL UNIQUE REFERENCES reserva(id),  -- UNIQUE: máximo un pago por reserva
+    monto       INTEGER NOT NULL CHECK (monto > 0),
+    metodo      VARCHAR(20) NOT NULL
+                CHECK (metodo IN ('DEBITO', 'CREDITO', 'TRANSFERENCIA')),
+    pagado_en   TIMESTAMP NOT NULL DEFAULT now()
+);
