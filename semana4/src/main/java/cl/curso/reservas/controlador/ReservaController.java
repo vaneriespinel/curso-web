@@ -3,6 +3,7 @@ package cl.curso.reservas.controlador;
 import cl.curso.reservas.dto.ReservaRequest;
 import cl.curso.reservas.dto.ReservaResponse;
 import cl.curso.reservas.servicio.ReservaService;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -44,20 +45,25 @@ public class ReservaController {
         return servicio.listar(canchaId, fecha);
     }
 
-    // TODO 4b: GET /reservas/mias -> las reservas del usuario del token.
-    // Copia la forma de crear(): recibe @AuthenticationPrincipal Jwt token y usa
-    // usuarioId(token). El servicio ya tiene el método que necesitas: listarPorUsuario.
-    // Pregunta para pensar: ¿por qué es más seguro que GET /reservas?usuarioId=2?
+    /**
+     * Las reservas del usuario del token.
+     * Es más seguro que GET /reservas?usuarioId=2 porque el id NO lo elige el cliente:
+     * sale del token, que está firmado por el servidor. Con un parámetro en la URL,
+     * cualquiera podría cambiar el número y ver las reservas de otra persona.
+     */
+    @GetMapping("/mias")
+    public List<ReservaResponse> mias(@AuthenticationPrincipal Jwt token) {
+        return servicio.listarPorUsuario(usuarioId(token));
+    }
 
     @GetMapping("/{id}")
     public ReservaResponse buscar(@PathVariable Integer id) {
         return servicio.buscar(id);
     }
 
-    // TODO 1d: agrega @Valid antes de @RequestBody.
     @PostMapping
     public ResponseEntity<ReservaResponse> crear(@AuthenticationPrincipal Jwt token,
-                                                 @RequestBody ReservaRequest req) {
+                                                 @Valid @RequestBody ReservaRequest req) {
         ReservaResponse creada = servicio.crear(usuarioId(token), req);
         return ResponseEntity.created(URI.create("/reservas/" + creada.id())).body(creada);
     }

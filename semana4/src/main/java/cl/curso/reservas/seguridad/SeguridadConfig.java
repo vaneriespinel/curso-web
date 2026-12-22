@@ -3,7 +3,7 @@ package cl.curso.reservas.seguridad;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-// import org.springframework.http.HttpMethod;   // la necesitarás en el TODO 4a
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -50,11 +50,13 @@ public class SeguridadConfig {
                 // Públicas: login, registro, documentación y la página de errores
                 .requestMatchers("/auth/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                // TODO 4a: agrega aquí, en este orden, tres reglas:
-                //   1. GET a "/canchas" y "/canchas/**": cualquiera   (requestMatchers(HttpMethod.GET, ...).permitAll())
-                //   2. Cualquier otro método a "/canchas" y "/canchas/**": solo ADMIN   (.hasRole("ADMIN"))
-                //   3. "/usuarios" y "/usuarios/**": solo ADMIN
-                // El ORDEN importa: Spring usa la primera regla que calza. ¿Qué pasaría si la 2 fuera antes que la 1?
+                // Canchas: cualquiera puede verlas; solo ADMIN puede crearlas o modificarlas.
+                // El ORDEN importa: si la regla de ADMIN fuera primero, también calzaría con
+                // los GET (no filtra por método) y ver canchas exigiría ser ADMIN.
+                .requestMatchers(HttpMethod.GET, "/canchas", "/canchas/**").permitAll()
+                .requestMatchers("/canchas", "/canchas/**").hasRole("ADMIN")
+                // Usuarios: solo ADMIN
+                .requestMatchers("/usuarios", "/usuarios/**").hasRole("ADMIN")
                 // Todo lo demás (reservas) exige estar autenticado
                 .anyRequest().authenticated())
             // Activa la validación de tokens JWT en la cabecera Authorization
