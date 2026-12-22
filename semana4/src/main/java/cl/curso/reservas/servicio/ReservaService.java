@@ -2,6 +2,7 @@ package cl.curso.reservas.servicio;
 
 import cl.curso.reservas.dto.ReservaRequest;
 import cl.curso.reservas.dto.ReservaResponse;
+import cl.curso.reservas.error.ConflictoException;
 import cl.curso.reservas.error.RecursoNoEncontradoException;
 import cl.curso.reservas.error.ReglaNegocioException;
 import cl.curso.reservas.modelo.Cancha;
@@ -67,8 +68,10 @@ public class ReservaService {
      */
     @Transactional
     public ReservaResponse crear(Integer usuarioId, ReservaRequest req) {
-        // TODO 3b: si horaFin no es posterior a horaInicio, lanza ReglaNegocioException
-        // (ManejadorErrores la convierte en 400). Pista: LocalTime tiene isAfter().
+        // Regla que compara DOS campos: va en el servicio, no en el DTO (-> 400)
+        if (!req.horaFin().isAfter(req.horaInicio())) {
+            throw new ReglaNegocioException("La hora de fin debe ser posterior a la hora de inicio");
+        }
         Cancha cancha = canchas.findById(req.canchaId())
                 .orElseThrow(() -> new ReglaNegocioException("No existe la cancha " + req.canchaId()));
         if (!cancha.isActiva()) {
@@ -77,8 +80,12 @@ public class ReservaService {
         Usuario usuario = usuarios.findById(usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario " + usuarioId));
 
-        // TODO 3c: usa reservas.contarSolapes(...) del TODO 3a. Si hay al menos una,
-        // lanza ConflictoException con un mensaje que diga qué cancha está ocupada (-> 409).
+        // Regla de no solapamiento (-> 409)
+        long solapes = reservas.contarSolapes(cancha.getId(), req.fecha(), req.horaInicio(), req.horaFin());
+        if (solapes > 0) {
+            throw new ConflictoException("La cancha " + cancha.getNombre() + " ya está reservada el "
+                    + req.fecha() + " entre " + req.horaInicio() + " y " + req.horaFin());
+        }
 
         Reserva nueva = new Reserva(cancha, usuario, req.fecha(), req.horaInicio(), req.horaFin());
         return ReservaResponse.desde(reservas.save(nueva));
